@@ -135,6 +135,21 @@ finally{main.inert=false}
 }
 }
 const pass=(k,l)=>'<label>'+l+'<input name="'+k+'" type=password minlength=12 maxlength=200 required autocomplete="new-password"></label>'
+async function offerGoogle(){
+const form=$('#access')
+try{
+const response=await fetch(new URL('/auth/v1/settings',sb.supabaseUrl),{headers:{apikey:sb.supabaseKey},signal:AbortSignal.timeout(8000)})
+if(!response.ok||!(await response.json()).external?.google||!form.isConnected)return
+const button=document.createElement('button')
+button.type='button'
+button.textContent='Continuar com Google'
+button.onclick=()=>screen('Entrar com Google','<p>Escolha sua conta Google para entrar ou criar um perfil. O Braz Health guarda seus registros criptografados no Supabase até você excluir a conta. Você precisará da sua chave pessoal para desbloqueá-los.</p><label class=row><input type=checkbox required style="width:22px">Tenho 18 anos ou mais e autorizo o armazenamento.</label>','Escolher conta Google',async ()=>{
+const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/',queryParams:{prompt:'select_account'}}})
+if(error)throw Error('Não foi possível abrir o Google. Tente novamente.')
+},[['Voltar',()=>login()]])
+form.before(button)
+}catch{ /* O login por e-mail continua disponível. */ }
+}
 function login(mode='login',message=''){
 let create=mode==='create',reset=mode==='reset'
 screen(create?'Criar conta':reset?'Recuperar senha':'Entrar','<p>'+esc(message)+'</p><label>E-mail<input name=email type=email required autocomplete=email></label>'+(reset?'':pass('secret','Senha da conta (mínimo 12 caracteres)'))+(create?pass('repeat','Repita a senha')+'<p>Seus registros serão criptografados e guardados no Supabase até você excluir a conta. Após confirmar seu e-mail, crie uma chave pessoal para desbloquear seus dados.</p><label class=row><input type=checkbox required style="width:22px">Tenho 18 anos ou mais e autorizo o armazenamento.</label>':''),create?'Cadastrar':reset?'Enviar link':'Entrar',async ({email,secret,repeat})=>{
@@ -145,6 +160,7 @@ if(r.error)throw Error('Confira os dados, a confirmação do e-mail e o limite d
 if(!r.data.session)return login('login','Verifique seu e-mail para continuar. Confira também a pasta de spam.')
 await unlock(r.data.session.user.id)
 },create||reset?[['Voltar',()=>login()]]:[['Criar conta',()=>login('create')],['Esqueci minha senha',()=>login('reset')]])
+if(!reset)offerGoogle()
 }
 const vault=()=>sb.from('health_vaults')
 async function unlock(id){
