@@ -1,0 +1,1 @@
+{"name":"braz-health","private":true,"type":"module","scripts":{"build":"node build.js"},"dependencies":{"@fontsource-variable/manrope":"5.3.2","@supabase/supabase-js":"^2.120.1","esbuild":"^0.28.2","lucide":"1.94.0"}}
